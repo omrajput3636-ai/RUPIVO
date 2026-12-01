@@ -1,0 +1,50 @@
+
+name: RUPIVO Android APK
+
+on:
+  workflow_dispatch:
+  push:
+    branches:
+      - main
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout RUPIVO
+        uses: actions/checkout@v4
+
+      - name: Setup Java
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - name: Setup Android SDK
+        uses: android-actions/setup-android@v3
+
+      - name: Extract Android Project
+        run: |
+          mkdir -p app-source
+          unzip -q RUPIVO-Android-Starter.zip -d app-source
+
+      - name: Build APK
+        run: |
+          GRADLE_FILE=$(find app-source -name gradlew -type f | head -n 1)
+          if [ -z "$GRADLE_FILE" ]; then
+            echo "Gradle wrapper not found in ZIP"
+            exit 1
+          fi
+          PROJECT_DIR=$(dirname "$GRADLE_FILE")
+          cd "$PROJECT_DIR"
+          chmod +x gradlew
+          ./gradlew assembleDebug
+
+      - name: Upload APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: RUPIVO-APK
+          path: app-source/**/build/outputs/apk/debug/*.apk
+          if-no-files-found: error
+          
